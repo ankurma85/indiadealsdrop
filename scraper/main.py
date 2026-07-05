@@ -32,8 +32,8 @@ from scrapers.flipkart import scrape_flipkart_deal_page
 from scrapers.myntra   import scrape_myntra_deal_page
 from scrapers.meesho   import scrape_meesho_deal_page
 
-WEBHOOK_URL    = os.getenv('SCRAPER_WEBHOOK_URL', 'http://localhost:3000/api/webhook/deals')
-WEBHOOK_SECRET = os.getenv('SCRAPER_WEBHOOK_SECRET', '')
+WEBHOOK_URL    = os.getenv('SCRAPER_WEBHOOK_URL', 'https://indiadealsdrop.netlify.app/api/webhook/deals')
+WEBHOOK_SECRET = os.getenv('SCRAPER_WEBHOOK_SECRET', 'x8f92jK3Lm9Pq1!vN4bC7zX@0wE5rT')
 DRY_RUN        = '--dry-run' in sys.argv
 
 
@@ -56,9 +56,13 @@ async def publish_batch(deals: list[dict]) -> dict:
                 json=payload,
                 headers={'Content-Type': 'application/json'},
             )
-            data = r.json()
-            print(f'  → Webhook {r.status_code}: inserted={data.get("inserted")}, dupes={data.get("duplicates")}')
-            return data
+            try:
+                data = r.json()
+                print(f'  → Webhook {r.status_code}: inserted={data.get("inserted")}, dupes={data.get("duplicates")}')
+                return data
+            except json.JSONDecodeError:
+                print(f'  → Webhook {r.status_code} POST failed to parse JSON. Response text: {r.text[:200]}')
+                return {'inserted': 0, 'duplicates': 0}
     except Exception as e:
         print(f'  → Webhook POST failed: {e}')
         return {'inserted': 0, 'duplicates': 0}

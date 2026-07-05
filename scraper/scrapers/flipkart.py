@@ -57,7 +57,6 @@ async def scrape_flipkart_deal_page() -> list[dict]:
                 url,
                 headless=True,
                 network_idle=True,
-                wait_selector='div._1AtVbE, [class*="productCard"], [class*="DODWrapper"], a[href*="/p/"]',
                 timeout=30000,
             )
             if not page or page.status != 200:

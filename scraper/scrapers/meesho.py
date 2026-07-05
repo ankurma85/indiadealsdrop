@@ -59,7 +59,6 @@ async def scrape_meesho_deal_page() -> list[dict]:
                 url,
                 headless=True,
                 network_idle=True,
-                wait_selector='[class*="ProductCard"], [class*="productCard"]',
                 timeout=30000,
             )
             if not page or page.status != 200:
