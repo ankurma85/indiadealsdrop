@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { Suspense } from 'react'
 import { Syne, DM_Sans } from 'next/font/google'
 import Link from 'next/link'
 import Header from '@/components/Header'
@@ -93,7 +94,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 ))}
 
                 <div className="sidebar-divider" />
-                <SidebarSortBar />
+                <Suspense fallback={null}>
+                  <SidebarSortBar />
+                </Suspense>
 
                 <div className="sidebar-divider" />
                 <div className="sidebar-section-label">Categories</div>

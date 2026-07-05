@@ -16,7 +16,9 @@ interface Props {
   active: SortKey
 }
 
-export default function SortBar({ active }: Props) {
+import { Suspense } from 'react'
+
+function SortBarContent({ active }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -43,5 +45,13 @@ export default function SortBar({ active }: Props) {
         ))}
       </div>
     </div>
+  )
+}
+
+export default function SortBar({ active }: Props) {
+  return (
+    <Suspense fallback={<div className="sort-bar-wrap" style={{height: 40}}></div>}>
+      <SortBarContent active={active} />
+    </Suspense>
   )
 }

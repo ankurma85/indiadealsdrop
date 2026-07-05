@@ -6,7 +6,9 @@ interface Props {
   active: string
 }
 
-export default function CategoryChips({ active }: Props) {
+import { Suspense } from 'react'
+
+function CategoryChipsContent({ active }: Props) {
   const router   = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -39,5 +41,13 @@ export default function CategoryChips({ active }: Props) {
         ))}
       </div>
     </div>
+  )
+}
+
+export default function CategoryChips({ active }: Props) {
+  return (
+    <Suspense fallback={<div className="categories-wrap" style={{height: 44}}></div>}>
+      <CategoryChipsContent active={active} />
+    </Suspense>
   )
 }
