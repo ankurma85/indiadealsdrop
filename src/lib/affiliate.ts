@@ -1,5 +1,5 @@
 /**
- * DealPilot AI — Affiliate Tracking & Redirect Layer
+ * IndiaDealsDrop — Affiliate Tracking & Redirect Layer
  * Encapsulates affiliate link generators and tracking URL builders
  */
 

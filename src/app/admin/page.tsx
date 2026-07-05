@@ -1,20 +1,32 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
-import { getAgentJobs } from '@/lib/supabase'
+import { useRouter } from 'next/navigation'
+import { supabase, isCurrentUserAdmin, getAgentJobs } from '@/lib/supabase'
 import { AgentJob } from '@/lib/types'
 
 export default function AdminDashboardPage() {
-  const [jobs, setJobs] = useState<AgentJob[]>([])
+  const router = useRouter()
+  const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [jobs, setJobs] = useState<AgentJob[]>([])
   const [runningAgent, setRunningAgent] = useState<string | null>(null)
   const [consoleLogs, setConsoleLogs] = useState<string>('Ready. Click any trigger to run an AI Agent...')
 
-  // Load jobs history
+  // Check admin status first
   useEffect(() => {
-    loadJobsHistory()
-  }, [])
+    const checkAdmin = async () => {
+      const admin = await isCurrentUserAdmin()
+      if (!admin) {
+        router.push('/')
+      } else {
+        setIsAdmin(true)
+        loadJobsHistory()
+      }
+      setLoading(false)
+    }
+    checkAdmin()
+  }, [router])
 
   const loadJobsHistory = async () => {
     setLoading(true)
@@ -56,6 +68,18 @@ Result: ${JSON.stringify(data.stats || data.message || data, null, 2)}`)
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr)
     return d.toLocaleTimeString('en-IN') + ' ' + d.toLocaleDateString('en-IN')
+  }
+
+  if (loading) {
+    return (
+      <div style={{ maxWidth: 480, margin: '0 auto', padding: '16px', textAlign: 'center' }}>
+        <p>Loading...</p>
+      </div>
+    )
+  }
+
+  if (!isAdmin) {
+    return null
   }
 
   return (

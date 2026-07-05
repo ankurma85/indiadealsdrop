@@ -130,7 +130,7 @@ export default function ProfilePage() {
     return (
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '16px' }}>
         <div className="section-header" style={{ paddingLeft: 0, paddingRight: 0 }}>
-          <h1 className="section-title">👤 Join DealPilot AI</h1>
+          <h1 className="section-title">👤 Join IndiaDealsDrop</h1>
         </div>
 
         <div className="admin-card">

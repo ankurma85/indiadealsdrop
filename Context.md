@@ -26,11 +26,14 @@ IndiaDealsDrop is an AI-first affiliate deal discovery platform that discovers, 
 - [x] Row Level Security (RLS) policies configured
 - [x] Initial categories and sources seeded
 - [x] `increment_deal_clicks` RPC function + GRANT privileges added
+- [x] Added `is_admin` boolean field to `users` table for admin-only access control
 
 ### 2. Typings & Supabase Interface (`src/lib/types.ts`, `src/lib/supabase.ts`)
 - [x] Full `Deal`, `Category`, `Source`, `User`, `Vote`, `Comment` interfaces
 - [x] Added `is_bot: boolean` and `coupon_code: string | null` to `Deal`
+- [x] Added `is_admin: boolean` to `User` interface
 - [x] `getDeals()`, `getFeaturedDeals()`, `getStats()` query helpers
+- [x] `getCurrentUser()`, `isCurrentUserAdmin()` admin check functions
 
 ### 3. AI & Affiliate Logic
 - [x] AI deal scoring model (0–100) in `src/lib/ai.ts`
@@ -54,7 +57,7 @@ IndiaDealsDrop is an AI-first affiliate deal discovery platform that discovers, 
 - [x] **Submit** (`/submit`) — form with instant AI validation
 - [x] **Deal Detail** (`/deals/[id]`) — AI summary, comments, price sparkline
 - [x] **Profile** (`/profile`) — saved deals, reputation tier badges
-- [x] **Admin** (`/admin`) — manual agent triggers, live log console
+- [x] **Admin** (`/admin`) — manual agent triggers, live log console (protected, admin-only access)
 
 ### 8. UI Overhaul — DropHunt Style (Session 2)
 - [x] **Light theme** — white surface, `#F5F5F7` background, `#E8521A` orange accent
@@ -88,6 +91,7 @@ IndiaDealsDrop is an AI-first affiliate deal discovery platform that discovers, 
 - [x] **Sort Bar (7 options)**: New `SortBar.tsx` client component replaces the 3-tab strip. Deals can be sorted by: Latest, Popular (AI score), Best Discount, Price ↑, Price ↓, Top Rated, and Brand A–Z. Active sort chip highlighted in solid orange.
 - [x] **Sort moved to Sidebar**: Sort options relocated to the desktop left sidebar as `SidebarSortBar.tsx` — styled as nav rows matching the sidebar design. Removed chip strip from the main feed.
 - [x] **"AI" keyword removed**: "AI Deal Score" → "Deal Score" (tooltip in `DealCard.tsx`); "AI Deal Summary" → "Deal Summary" (deal detail page).
+- [x] **Admin-only Access**: Added `is_admin` field to users table, protected `/admin` page, and hid Admin tab in navigation for non-admins.
 
 ---
 
@@ -125,8 +129,17 @@ scraper/
 - [x] Trigger: GitHub Actions cron (`*/30 * * * *` = every 30 min)
 - [x] Auth: `SCRAPER_WEBHOOK_SECRET` env var on both sides
 
-### Step 2: Webhook Ingest API *(NEXT UP)*
-- `POST /api/webhook/deals` — validates secret, runs AI scoring, inserts to Supabase
+### Step 2: Webhook Ingest API *(COMPLETED)*
+- `POST /api/webhook/deals` — validates secret, runs AI scoring, checks for duplicates, and inserts to Supabase.
+
+### Scraper Algorithm Overview
+1. **Orchestration (`main.py`)**: Runs via GitHub Actions. Launches all 4 store scrapers concurrently using `asyncio`.
+2. **Fetching Strategy**:
+   - **Amazon / Myntra**: Uses standard HTTP requests (`Fetcher`), as their deal pages return SSR HTML.
+   - **Flipkart / Meesho**: Uses Headless Chrome (`StealthyFetcher` / Playwright) because they are React SPAs. Waits for `network_idle=True` to let JS render the UI.
+3. **Extraction**: CSS selectors grab Title, Price, Product URL, and Image. It guesses the category based on keywords in the title.
+4. **Publishing**: Flattens all deals into a single JSON array and sends one `POST` request to the Next.js webhook with the `SCRAPER_WEBHOOK_SECRET`.
+5. **Ingestion (`route.ts`)**: Next.js receives the batch, filters out duplicates, generates AI scores/summaries, and inserts them into Supabase.
 
 ### Step 3: CueLinks Affiliate Integration
 - Update `src/lib/affiliate.ts` to route Myntra/Meesho/Ajio/Nykaa URLs through CueLinks API
@@ -164,10 +177,11 @@ CUELINKS_API_KEY
 | `src/components/DealCard.tsx` | Per-deal card with store badges, voting, CTA |
 | `src/components/SortBar.tsx` | 7-option sort chip bar (kept for potential mobile use) |
 | `src/components/SidebarSortBar.tsx` | Sidebar sort options (desktop only, reads/writes `?sort=`) |
+| `src/components/SidebarNav.tsx` | Desktop sidebar navigation with admin check |
 | `src/components/FeaturedRow.tsx` | "Hot Right Now" horizontal scroll strip |
 | `src/components/SearchBar.tsx` | Header search |
 | `src/components/Header.tsx` | Sticky header with logo + search + icons |
-| `src/components/BottomNav.tsx` | Mobile-only bottom tab bar |
+| `src/components/BottomNav.tsx` | Mobile-only bottom tab bar with admin check |
 | `src/lib/types.ts` | All TypeScript interfaces |
 | `src/lib/supabase.ts` | DB query helpers |
 | `src/lib/ai.ts` | AI scoring + summary generation |

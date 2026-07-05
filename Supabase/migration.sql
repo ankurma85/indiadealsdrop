@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════
--- DealPilot AI — Complete Database Schema
+-- IndiaDealsDrop — Complete Database Schema
 -- ═══════════════════════════════════════════════════════════
 
 -- ── 1. CATEGORIES ──────────────────────────────────────────
@@ -43,6 +43,7 @@ create table if not exists users (
   preferences       jsonb default '{}'::jsonb,
   reputation_points int default 0,
   reputation_tier   text default 'Super Saver', -- 'Deal Hunter', 'Elite Hunter', 'Super Saver', 'Power Contributor'
+  is_admin          boolean default false,
   created_at        timestamptz default now()
 );
 

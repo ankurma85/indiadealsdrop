@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { Deal, Comment, AgentJob } from './types'
+import { Deal, Comment, AgentJob, User } from './types'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -206,4 +206,29 @@ export async function getStats(): Promise<{ count: number; avgDiscount: number }
     : 0
 
   return { count, avgDiscount }
+}
+
+// ── Get Current User ───────────────────────────────────────
+export async function getCurrentUser(): Promise<User | null> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('id', user.id)
+    .single()
+
+  if (error) {
+    console.error('getCurrentUser error:', error)
+    return null
+  }
+
+  return data as User
+}
+
+// ── Check if Current User is Admin ─────────────────────────
+export async function isCurrentUserAdmin(): Promise<boolean> {
+  const user = await getCurrentUser()
+  return user?.is_admin ?? false
 }

@@ -1,5 +1,5 @@
 /**
- * DealPilot AI — Core AI Automation Layer
+ * IndiaDealsDrop — Core AI Automation Layer
  * Implements Deal Scoring, Summarization, Auto-Classification, and Moderation
  */
 
@@ -222,7 +222,7 @@ export function moderateDeal(params: {
  * 5. Title & SEO Metadata generator
  */
 export function generateSEOMetadata(title: string, summary: string) {
-  const seoTitle = `${title.slice(0, 50)}... | DealPilot AI India`
-  const seoDesc = `${summary.slice(0, 150)}... Discover more cashback, loot prices, and daily coupons on DealPilot.`
+  const seoTitle = `${title.slice(0, 50)}... | IndiaDealsDrop`
+  const seoDesc = `${summary.slice(0, 150)}... Discover more cashback, loot prices, and daily coupons on IndiaDealsDrop.`
   return { seoTitle, seoDesc }
 }

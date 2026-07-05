@@ -17,7 +17,7 @@ export async function generateMetadata({
   const { id } = await params
   const deal = await getDeal(Number(id))
   if (!deal) return { title: 'Deal Not Found' }
-  return { title: `${deal.title} - DealPilot AI` }
+  return { title: `${deal.title} - IndiaDealsDrop` }
 }
 
 export default async function DealDetailPage({

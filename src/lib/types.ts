@@ -54,6 +54,7 @@ export interface User {
   preferences: Record<string, any>
   reputation_points: number
   reputation_tier: 'Deal Hunter' | 'Elite Hunter' | 'Super Saver' | 'Power Contributor'
+  is_admin: boolean
   created_at: string
 }
 
