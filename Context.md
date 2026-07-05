@@ -1,0 +1,176 @@
+# IndiaDealsDrop — Project Context & Memory
+
+IndiaDealsDrop is an AI-first affiliate deal discovery platform that discovers, validates, scores, and publishes the best e-commerce deals in India (Amazon, Flipkart, Myntra, Meesho, Ajio, Nykaa, etc.) with zero human moderation needed.
+
+---
+
+## 💾 Architecture & Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| **Frontend** | Next.js 16 (App Router) | SSR + Edge-compatible, Cloudflare Pages |
+| **Database** | Supabase (Free Tier) | PostgreSQL, Auth, RLS, Realtime |
+| **Hosting** | Cloudflare Pages | $0 CDN + Edge Functions |
+| **Scraping** | Python + Scrapling (GitHub Actions) | Anti-bot resilient, runs in CI |
+| **Cron** | GitHub Actions | $0 scheduled jobs |
+| **Affiliate** | CueLinks (+ direct Amazon tag) | Centralised routing for Myntra, Meesho, Ajio, Nykaa |
+| **Notifications** | Telegram Bot API | Free push channel |
+| **PWA** | `public/sw.js` | Offline caching, installable |
+
+---
+
+## ✅ Accomplished Features
+
+### 1. Database Schema (`supabase/migration.sql`)
+- [x] Tables: `users`, `deals`, `products`, `sources` (retailers), `bookmarks`, `votes`, `comments`, `price_history`, `notifications`, `reputation_history`, `agent_jobs`, `audit_logs`, `affiliate_clicks`
+- [x] Row Level Security (RLS) policies configured
+- [x] Initial categories and sources seeded
+- [x] `increment_deal_clicks` RPC function + GRANT privileges added
+
+### 2. Typings & Supabase Interface (`src/lib/types.ts`, `src/lib/supabase.ts`)
+- [x] Full `Deal`, `Category`, `Source`, `User`, `Vote`, `Comment` interfaces
+- [x] Added `is_bot: boolean` and `coupon_code: string | null` to `Deal`
+- [x] `getDeals()`, `getFeaturedDeals()`, `getStats()` query helpers
+
+### 3. AI & Affiliate Logic
+- [x] AI deal scoring model (0–100) in `src/lib/ai.ts`
+- [x] Duplicate detection, URL validation, summary generation
+- [x] Affiliate redirect injection in `src/lib/affiliate.ts`
+
+### 4. Agent API Routes
+- [x] `/api/agents/discovery` — crawl candidate queue
+- [x] `/api/agents/validation` — score, deduplicate, publish
+- [x] `/api/agents/posting` — Telegram formatting & push
+
+### 5. Redirect Tracking (`/api/redirect/[id]`)
+- [x] Click logging in `affiliate_clicks`, then redirect to deal URL
+
+### 6. PWA
+- [x] `public/sw.js` offline asset cache
+- [x] `PWARegistration.tsx` injected into root layout
+
+### 7. Pages
+- [x] **Home Feed** (`/`) — category chips, flash timer, tabs, hot strip, deal feed
+- [x] **Submit** (`/submit`) — form with instant AI validation
+- [x] **Deal Detail** (`/deals/[id]`) — AI summary, comments, price sparkline
+- [x] **Profile** (`/profile`) — saved deals, reputation tier badges
+- [x] **Admin** (`/admin`) — manual agent triggers, live log console
+
+### 8. UI Overhaul — DropHunt Style (Session 2)
+- [x] **Light theme** — white surface, `#F5F5F7` background, `#E8521A` orange accent
+- [x] **Responsive layout** — desktop sidebar + feed grid (`≥900px`), mobile bottom nav (`<900px`)
+- [x] **Desktop sidebar** — logo, nav links, sort options, categories, Telegram CTA (visible ≥900px only)
+- [x] **Mobile bottom nav** — Home, Share, Profile, Admin (hidden ≥900px)
+- [x] **Flash Sale Timer** (`FlashTimer.tsx`) — live countdown, `suppressHydrationWarning` on Date node
+- [x] **Tabs strip** — Latest / Popular / Best Discount with animated underline
+- [x] **Hot Right Now carousel** (`FeaturedRow.tsx`) — horizontal scroll cards
+- [x] **Deal cards** (`DealCard.tsx`) — per-store colour badges, trending row, coupon pill, poster row + CTA
+- [x] **SearchBar hydration fixed** — `mounted` flag ensures server/client render identical markup
+
+### 9. CSS Design System (`src/app/globals.css`) — v3
+- [x] Full CSS token system: `--orange`, `--bg`, `--surface`, `--text`, `--border`, `--shadow-*`, `--radius-*`
+- [x] All Tailwind utility shims added (`object-contain`, `object-cover`, `text-3xl`)
+- [x] Professional typography: `font-weight: 800` headings, `letter-spacing: -0.02em` display text
+- [x] Three-tier shadow system (`--shadow-sm / --shadow / --shadow-md`)
+- [x] Card enter animation (`cardIn` keyframe, staggered on first 5 cards)
+- [x] Skeleton shimmer animation
+
+### 10. Bug Fixes & Refinements (Session 3)
+- [x] **Next.js Config**: Added `baseUrl` and `paths` alias (`@/*`) to `tsconfig.json` to fix compilation.
+- [x] **Image Domains**: Whitelisted Myntra, Flipkart, Meesho, and Unsplash in `next.config.ts`.
+- [x] **Hydration Fixes**: Added `suppressHydrationWarning` to date spans in `DealCard.tsx` and `DealComments.tsx`. Fixed `deal.discount_pct` rendering `0` instead of `null`.
+- [x] **SearchBar Hydration**: Removed unnecessary `mounted` state logic from `SearchBar.tsx` to prevent server/client DOM mismatch.
+- [x] **Component Removal**: Deleted `FlashTimer.tsx` and removed references per user request.
+- [x] **DealCard UX**: Hidden the "DealBot" avatar and author name when `is_bot` is true.
+- [x] **Scraper SPA Evasion**: Added `wait_selector` to Flipkart and Meesho Playwright scrapers to ensure React renders the product cards before returning HTML.
+- [x] **SearchBar SSR Disabled**: Used `next/dynamic` with `{ ssr: false }` in `Header.tsx` to fully skip server-rendering the search bar and eliminate persistent hydration errors.
+- [x] **Category Sorting Fixed**: Rewrote `getDeals()` in `supabase.ts` to use `categories!inner` join when a category slug is provided — fixing the Supabase `.eq('categories.slug', ...)` filter which was silently returning all deals due to a LEFT JOIN. Updated `CategoryChips.tsx` to preserve existing query params (e.g. `sort`) when switching categories.
+- [x] **Sort Bar (7 options)**: New `SortBar.tsx` client component replaces the 3-tab strip. Deals can be sorted by: Latest, Popular (AI score), Best Discount, Price ↑, Price ↓, Top Rated, and Brand A–Z. Active sort chip highlighted in solid orange.
+- [x] **Sort moved to Sidebar**: Sort options relocated to the desktop left sidebar as `SidebarSortBar.tsx` — styled as nav rows matching the sidebar design. Removed chip strip from the main feed.
+- [x] **"AI" keyword removed**: "AI Deal Score" → "Deal Score" (tooltip in `DealCard.tsx`); "AI Deal Summary" → "Deal Summary" (deal detail page).
+
+---
+
+## 💬 Key Design Decisions (Session Discussion)
+
+### Scraping Architecture: Option A — Python + Scrapling (Chosen)
+- **Why not Edge-native scraping?** Amazon/Flipkart aggressively change their DOM. Regex on raw HTML breaks frequently. Scrapling is purpose-built for anti-bot resilience.
+- **Why Python in GitHub Actions?** Cloudflare Pages/Edge Workers cannot run Python or headless browsers. GitHub Actions CI is free for public repos and supports headless Chromium.
+- **Flow**: GitHub Actions cron → Python scraper → POST to `/api/webhook/deals` → Supabase insert
+
+### UI Philosophy: Light Web-App, Not Mobile-Only
+- **Problem identified**: Previous design was locked at `max-width: 480px` (phone frame) — completely non-functional on desktop.
+- **Reference**: `dealflow_app.html` (C:\Users\ankur\Downloads) — clean, light, white cards, `#E8521A` orange accent, per-store badges, exact component patterns adopted.
+- **Solution**: True responsive grid. Desktop = sidebar (240px) + main feed. Mobile = full-width + bottom nav. No fixed `max-width` constraints.
+
+### Affiliate Routing
+- Amazon: Direct `tag=` parameter injection
+- Myntra, Meesho, Ajio, Nykaa: Route through CueLinks (`cl.aff-1.com`) for commission tracking
+
+---
+
+## ⏳ Next Steps (Phase 2)
+
+### Step 1: Python Scraper Suite *(COMPLETED)*
+```
+scraper/
+  main.py              # Orchestrator: runs all scrapers concurrently, POSTs batch to webhook
+  requirements.txt     # scrapling, httpx, python-dotenv
+  scrapers/
+    amazon.py          # Amazon Today's Deals (working)
+    myntra.py          # Myntra Sale pages (working)
+    flipkart.py        # Flipkart deals (wait_selector fix applied)
+    meesho.py          # Meesho trending deals (wait_selector fix applied)
+```
+- [x] Trigger: GitHub Actions cron (`*/30 * * * *` = every 30 min)
+- [x] Auth: `SCRAPER_WEBHOOK_SECRET` env var on both sides
+
+### Step 2: Webhook Ingest API *(NEXT UP)*
+- `POST /api/webhook/deals` — validates secret, runs AI scoring, inserts to Supabase
+
+### Step 3: CueLinks Affiliate Integration
+- Update `src/lib/affiliate.ts` to route Myntra/Meesho/Ajio/Nykaa URLs through CueLinks API
+- Keep Amazon direct tag injection
+
+### Step 4: Telegram Posting
+- Update `/api/agents/posting/route.ts` with real Telegram Bot API call
+- Format: price, store badge, discount %, coupon code (if any), affiliate link
+
+### Step 5: GitHub Actions Cron
+- [x] `.github/workflows/scraper.yml` — runs every 30 min, calls Python scraper orchestrator
+- [ ] `.github/workflows/post.yml` — calls posting agent after successful scrape
+
+### Step 6: Environment Secrets
+```
+NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+SUPABASE_SERVICE_ROLE_KEY
+CRON_SECRET
+TELEGRAM_BOT_TOKEN
+TELEGRAM_CHANNEL_ID
+SCRAPER_WEBHOOK_SECRET
+CUELINKS_API_KEY
+```
+
+---
+
+## 🔑 Key Files Reference
+
+| File | Purpose |
+|---|---|
+| `src/app/page.tsx` | Home feed (server component) |
+| `src/app/layout.tsx` | Root layout with sidebar + bottom nav |
+| `src/app/globals.css` | Full CSS design system (v3, light theme) |
+| `src/components/DealCard.tsx` | Per-deal card with store badges, voting, CTA |
+| `src/components/SortBar.tsx` | 7-option sort chip bar (kept for potential mobile use) |
+| `src/components/SidebarSortBar.tsx` | Sidebar sort options (desktop only, reads/writes `?sort=`) |
+| `src/components/FeaturedRow.tsx` | "Hot Right Now" horizontal scroll strip |
+| `src/components/SearchBar.tsx` | Header search |
+| `src/components/Header.tsx` | Sticky header with logo + search + icons |
+| `src/components/BottomNav.tsx` | Mobile-only bottom tab bar |
+| `src/lib/types.ts` | All TypeScript interfaces |
+| `src/lib/supabase.ts` | DB query helpers |
+| `src/lib/ai.ts` | AI scoring + summary generation |
+| `src/lib/affiliate.ts` | Affiliate URL injection |
+| `supabase/migration.sql` | Full DB schema + seed data |
+| `CONTEXT.md` | This file — project memory |
