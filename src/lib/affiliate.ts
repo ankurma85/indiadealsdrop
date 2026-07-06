@@ -4,7 +4,7 @@
  */
 
 // Production tracking tag configuration
-const AMAZON_TAG = 'dealpilot-21'
+const AMAZON_TAG = 'indiadealsd0a-21'
 const FLIPKART_AFFID = 'dealpilot'
 
 /**

@@ -83,9 +83,6 @@ export default function DealCard({ deal }: { deal: Deal }) {
             >
               {deal.sources?.name ?? 'Amazon India'}
             </span>
-            {deal.is_bot && (
-              <span className="bot-badge">🤖 auto</span>
-            )}
           </div>
 
           <Link href={detailUrl} className="deal-title-link" style={{ textDecoration: 'none' }}>
@@ -145,12 +142,8 @@ export default function DealCard({ deal }: { deal: Deal }) {
         />
 
         <div className="deal-poster-row">
-          {!deal.is_bot && (
-            <>
-              <div className="poster-avatar poster-user">?</div>
-              <span className="poster-name">anonymous</span>
-            </>
-          )}
+          <div className="poster-avatar poster-user">?</div>
+          <span className="poster-name">anonymous</span>
           <span className="poster-time" suppressHydrationWarning>{ago(deal.posted_at)}</span>
           <a
             href={redirectUrl}
