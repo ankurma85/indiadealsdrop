@@ -95,7 +95,7 @@ export async function POST(request: Request) {
         current_price: deal.price,
         original_price: deal.original_price,
         discount_pct: discountPct,
-        image_url: deal.image_url || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200',
+        image_url: deal.image_url || null,
         category_id: categoryId,
         source_id: sourceId,
         deal_score: score,

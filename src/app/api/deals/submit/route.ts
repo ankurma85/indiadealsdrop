@@ -70,7 +70,7 @@ export async function POST(request: Request) {
         current_price: Number(currentPrice),
         original_price: originalPrice ? Number(originalPrice) : null,
         discount_pct: originalPrice ? Math.round(((Number(originalPrice) - Number(currentPrice)) / Number(originalPrice)) * 100) : null,
-        image_url: imageUrl || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200', // fallback image
+        image_url: imageUrl || null,
         category_id: finalCategoryId,
         source_id: sourceId,
         deal_score: score,

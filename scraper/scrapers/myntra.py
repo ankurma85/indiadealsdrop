@@ -1,11 +1,23 @@
 """Myntra scraper — individual product pages + Sale page listing.
 
 Myntra is a SPA (React), so we use StealthyFetcher (Playwright) to render JS.
+Product images are lazy-loaded by JS so we read og:image from meta tags instead.
 """
 from scrapling import StealthyFetcher
 from .base import parse_inr, guess_category
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+
+
+def _get_og_image(page) -> str | None:
+    """Extract the og:image or twitter:image meta content from a page."""
+    for meta in page.css('meta'):
+        prop = meta.attrib.get('property', '') or meta.attrib.get('name', '')
+        if prop in ('og:image', 'twitter:image'):
+            content = meta.attrib.get('content', '').strip()
+            if content.startswith('http'):
+                return content
+    return None
 
 
 def scrape_myntra(url: str) -> dict | None:
@@ -24,6 +36,8 @@ def scrape_myntra(url: str) -> dict | None:
         title_el = page.find('.pdp-name') or page.find('h1.title-name')
         price_el = page.find('.pdp-price strong') or page.find('[class*="pdp-price"]')
         orig_el  = page.find('.pdp-mrp s') or page.find('[class*="pdp-mrp"]')
+        # Product images are lazy-loaded by JS; read og:image from SSR meta tags instead
+        og_image = _get_og_image(page)
         image_el = page.find('.image-grid-image') or page.find('img.img-responsive')
 
         if not title_el or not price_el:
@@ -34,7 +48,7 @@ def scrape_myntra(url: str) -> dict | None:
             'price':          parse_inr(price_el.text),
             'original_price': parse_inr(orig_el.text) if orig_el else None,
             'product_url':    url,
-            'image_url':      image_el.attrib.get('src') if image_el else None,
+            'image_url':      og_image or (image_el.attrib.get('src') if image_el else None),
             'source':         'myntra',
             'category':       guess_category(title_el.text),
         }
@@ -98,9 +112,12 @@ async def scrape_myntra_deal_page() -> list[dict]:
 
                     img_el    = card.find('img[src]') or card.find('img[data-src]')
                     image_url = (
-                        img_el.attrib.get('data-src', img_el.attrib.get('src'))
+                        img_el.attrib.get('data-src') or img_el.attrib.get('src')
                         if img_el else None
                     )
+                    # Fallback: use og:image from page-level meta if card has no image
+                    if not image_url:
+                        image_url = _get_og_image(page)
 
                     deals_local.append({
                         'title':          title,
