@@ -92,6 +92,39 @@ IndiaDealsDrop is an AI-first affiliate deal discovery platform that discovers, 
 - [x] **Sort moved to Sidebar**: Sort options relocated to the desktop left sidebar as `SidebarSortBar.tsx` — styled as nav rows matching the sidebar design. Removed chip strip from the main feed.
 - [x] **"AI" keyword removed**: "AI Deal Score" → "Deal Score" (tooltip in `DealCard.tsx`); "AI Deal Summary" → "Deal Summary" (deal detail page).
 - [x] **Admin-only Access**: Added `is_admin` field to users table, protected `/admin` page, and hid Admin tab in navigation for non-admins.
+- [x] **DealBot Badge Removed**: Removed the "🤖 auto" bot badge from DealCard.tsx and now show avatar/poster name for all deals.
+- [x] **Affiliate Tags Updated**: Changed Amazon affiliate tag from `dealpilot-21` to `indiadealsd0a-21` in `src/lib/affiliate.ts`.
+- [x] **Image Fallback Improved**: Removed hardcoded shoes fallback image in webhook and submit API routes; now sets `image_url` to `null` and DealCard.tsx uses category-specific icons as fallback.
+- [x] **Branding Updated**: Changed "DealPilot AI" to "IndiaDealsDrop" in all UI text, comments, and metadata.
+- [x] **Category Classification Fixed**: Updated scraper's CATEGORY_MAP to match Supabase categories (added 'kitchen', 'books', 'toys'), changed fallback from 'other' to 'grocery', and updated webhook to use autoClassifyCategory as a fallback for invalid categories.
+- [x] **Myntra Scraper Enhanced**: Updated `scraper/scrapers/myntra.py` to scrape from multiple URLs: original sale page and sorted sale page with 100 rows per URL.
+
+---
+
+## 🎨 UI Redesign Proposal (Session 4 — July 2026)
+
+Full proposal: `ui_redesign_proposal.md` in the artifacts directory.
+
+### Issues Identified on Live Site (indiadealsdrop.netlify.app)
+- Discount % badge is too small — #1 conversion hook being missed
+- Myntra deals with `image_url: null` show a broken grey box
+- Amazon product titles are 120+ chars — unreadable on mobile
+- Deal Score bar is thin (6px) and visually weak — unique feature goes unnoticed
+- All store cards look identical — no visual differentiation per source slug
+
+### Quick Wins (High Impact / Low Effort) — Pending Approval
+- [ ] **Bigger discount badge** — larger font + padding on `%OFF` pill in `DealCard.tsx`
+- [ ] **Left border store accent** — 4px left border per source: Amazon=orange, Flipkart=blue, Myntra=pink, Meesho=purple
+- [ ] **Image fallback** — gradient placeholder tile when `image_url` is null
+- [ ] **Deal Score bar** — taller (10px), color-tiered: green (≥70), amber (40–69), red (<40)
+- [ ] **Title clamp** — CSS `line-clamp: 2` to truncate long Amazon titles
+
+### Medium Effort (Next Phase)
+- Center search bar in header, make larger
+- Active category chip → solid fill (not just border change)
+- Full-width "Get Deal" button on mobile
+- Sidebar skeleton instead of "Loading..." text
+- Show 1-line AI description on deal card
 
 ---
 
@@ -135,7 +168,8 @@ scraper/
 ### Scraper Algorithm Overview
 1. **Orchestration (`main.py`)**: Runs via GitHub Actions. Launches all 4 store scrapers concurrently using `asyncio`.
 2. **Fetching Strategy**:
-   - **Amazon / Myntra**: Uses standard HTTP requests (`Fetcher`), as their deal pages return SSR HTML.
+   - **Amazon**: Uses standard HTTP requests (`Fetcher`), as their deal pages return SSR HTML.
+   - **Myntra**: Uses Headless Chrome (`StealthyFetcher` / Playwright) and scrapes from multiple URLs: original sale page and sorted sale page with 100 rows per URL.
    - **Flipkart / Meesho**: Uses Headless Chrome (`StealthyFetcher` / Playwright) because they are React SPAs. Waits for `network_idle=True` to let JS render the UI.
 3. **Extraction**: CSS selectors grab Title, Price, Product URL, and Image. It guesses the category based on keywords in the title.
 4. **Publishing**: Flattens all deals into a single JSON array and sends one `POST` request to the Next.js webhook with the `SCRAPER_WEBHOOK_SECRET`.

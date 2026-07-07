@@ -8,22 +8,22 @@ import SidebarSortBar from './SidebarSortBar'
 import { Suspense } from 'react'
 
 const NAV_ITEMS = [
-  { href: '/',         icon: '🏠', label: 'Home' },
-  { href: '/?sort=popular', icon: '🔥', label: 'Trending' },
-  { href: '/submit',   icon: '➕', label: 'Post Deal' },
-  { href: '/profile',  icon: '🔖', label: 'Saved' },
-  { href: '/admin',    icon: '⚙️', label: 'Admin', adminOnly: true },
+  { href: '/',              label: 'Home',      dot: '#6b7280' },
+  { href: '/?sort=popular', label: 'Trending',  dot: '#E8521A' },
+  { href: '/submit',        label: 'Post Deal', dot: '#16a34a' },
+  { href: '/profile',       label: 'Saved',     dot: '#3b82f6' },
+  { href: '/admin',         label: 'Admin',     dot: '#9ca3af', adminOnly: true },
 ]
 
 const CATEGORIES_SIDEBAR = [
-  { slug: 'electronics', name: 'Electronics',  icon: '📱' },
-  { slug: 'fashion',     name: 'Fashion',       icon: '👗' },
-  { slug: 'kitchen',     name: 'Kitchen',       icon: '🍳' },
-  { slug: 'home',        name: 'Home',          icon: '🏠' },
-  { slug: 'beauty',      name: 'Beauty',        icon: '💄' },
-  { slug: 'sports',      name: 'Sports',        icon: '⚽' },
-  { slug: 'books',       name: 'Books',         icon: '📚' },
-  { slug: 'grocery',     name: 'Grocery',       icon: '🛒' },
+  { slug: 'electronics', name: 'Electronics', color: '#3b82f6' },
+  { slug: 'fashion',     name: 'Fashion',     color: '#ec4899' },
+  { slug: 'kitchen',     name: 'Kitchen',     color: '#f59e0b' },
+  { slug: 'home',        name: 'Home',        color: '#10b981' },
+  { slug: 'beauty',      name: 'Beauty',      color: '#8b5cf6' },
+  { slug: 'sports',      name: 'Sports',      color: '#f97316' },
+  { slug: 'books',       name: 'Books',       color: '#6366f1' },
+  { slug: 'grocery',     name: 'Grocery',     color: '#22c55e' },
 ]
 
 export default function SidebarNav() {
@@ -43,7 +43,9 @@ export default function SidebarNav() {
   if (loading) {
     return (
       <nav className="sidebar-nav" aria-label="Main navigation">
-        <div style={{ padding: '16px' }}>Loading...</div>
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="skeleton" style={{ height: 36, borderRadius: 8, margin: '2px 0' }} />
+        ))}
       </nav>
     )
   }
@@ -52,32 +54,46 @@ export default function SidebarNav() {
 
   return (
     <nav className="sidebar-nav" aria-label="Main navigation">
-      {visibleNavItems.map(item => (
-        <Link key={item.href} href={item.href} className="sidebar-item">
-          <span className="sidebar-icon">{item.icon}</span>
-          {item.label}
-        </Link>
-      ))}
+
+      {/* Main nav links */}
+      {visibleNavItems.map(item => {
+        const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href.split('?')[0]))
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`sidebar-item${isActive ? ' active' : ''}`}
+          >
+            <span className="sidebar-dot" style={{ background: item.dot }} />
+            {item.label}
+          </Link>
+        )
+      })}
 
       <div className="sidebar-divider" />
+
+      {/* Sort options */}
       <Suspense fallback={null}>
         <SidebarSortBar />
       </Suspense>
 
       <div className="sidebar-divider" />
+
+      {/* Categories */}
       <div className="sidebar-section-label">Categories</div>
 
       {CATEGORIES_SIDEBAR.map(cat => (
         <Link key={cat.slug} href={`/?cat=${cat.slug}`} className="sidebar-item">
-          <span className="sidebar-icon">{cat.icon}</span>
+          <span className="sidebar-dot" style={{ background: cat.color }} />
           {cat.name}
         </Link>
       ))}
 
       <div className="sidebar-divider" />
+
       <a href="https://t.me/indiadealsdrop" target="_blank" rel="noopener noreferrer" className="sidebar-tg-cta">
         <p>✈️ Join Telegram</p>
-        <p>Instant deal alerts</p>
+        <p>Get instant deal alerts</p>
       </a>
     </nav>
   )

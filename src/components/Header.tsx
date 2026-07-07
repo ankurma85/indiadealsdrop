@@ -8,6 +8,7 @@ export default function Header() {
   return (
     <header className="header">
       <div className="header-inner">
+        {/* Logo */}
         <Link className="logo" href="/">
           <div className="logo-icon">⚡</div>
           <div className="logo-text">
@@ -15,14 +16,15 @@ export default function Header() {
           </div>
         </Link>
 
-        {/* Inline search on desktop */}
-        <div style={{ flex: 1, maxWidth: 480, display: 'flex' }}>
+        {/* Centered search — grows to fill space */}
+        <div className="header-search-wrap">
           <SearchBar />
         </div>
 
+        {/* Right actions */}
         <div className="header-right">
-          <Link href="/submit" className="icon-btn" title="Post a deal" aria-label="Post a deal">
-            ➕
+          <Link href="/submit" className="header-post-btn" title="Post a deal" aria-label="Post a deal">
+            + Post Deal
           </Link>
           <Link href="/profile" className="icon-btn" title="Profile" aria-label="Profile">
             👤

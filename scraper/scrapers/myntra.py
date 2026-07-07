@@ -59,80 +59,84 @@ def scrape_myntra(url: str) -> dict | None:
 
 async def scrape_myntra_deal_page() -> list[dict]:
     """Scrape Myntra Sale/End-of-Season Sale page."""
-    url = 'https://www.myntra.com/sale'
+    urls = [
+        'https://www.myntra.com/deals?rows=100',
+        'https://www.myntra.com/sale?sort=new&rows=100'
+    ]
 
     def _scrape_deals() -> list[dict]:
         deals_local: list[dict] = []
-        try:
-            page = StealthyFetcher.fetch(
-                url,
-                headless=True,
-                network_idle=True,
-                timeout=30000,
-            )
-            if not page or page.status != 200:
-                print(f'[Myntra] Sale page returned status {page.status if page else "None"}')
-                return deals_local
-
-            deal_cards = page.css('.product-base') or page.css('[class*="productCard"]')
-            print(f'[Myntra] Found {len(deal_cards)} deal cards')
-
-            for card in deal_cards[:25]:
-                try:
-                    brand_el   = card.find('.product-brand')
-                    product_el = card.find('.product-product')
-                    if not brand_el or not product_el:
-                        continue
-                    title = f"{brand_el.text.strip()} - {product_el.text.strip()}"
-
-                    link_el = card.find('a[href]')
-                    if not link_el:
-                        continue
-                    href = link_el.attrib.get('href', '')
-                    if href.startswith('http'):
-                        product_url = href
-                    elif href.startswith('/'):
-                        product_url = f'https://www.myntra.com{href}'
-                    else:
-                        product_url = f'https://www.myntra.com/{href}'
-
-                    price_el = (
-                        card.find('.product-discountedPrice')
-                        or card.find('.product-price')
-                        or card.find('[class*="discountedPrice"]')
-                    )
-                    if not price_el:
-                        continue
-                    price = parse_inr(price_el.text)
-                    if price <= 0:
-                        continue
-
-                    orig_el  = card.find('.product-strike') or card.find('.product-markedPrice')
-                    original = parse_inr(orig_el.text) if orig_el else None
-
-                    img_el    = card.find('img[src]') or card.find('img[data-src]')
-                    image_url = (
-                        img_el.attrib.get('data-src') or img_el.attrib.get('src')
-                        if img_el else None
-                    )
-                    # Fallback: use og:image from page-level meta if card has no image
-                    if not image_url:
-                        image_url = _get_og_image(page)
-
-                    deals_local.append({
-                        'title':          title,
-                        'price':          price,
-                        'original_price': original,
-                        'product_url':    product_url,
-                        'image_url':      image_url,
-                        'source':         'myntra',
-                        'category':       guess_category(title),
-                    })
-                except Exception:
+        for url in urls:
+            try:
+                page = StealthyFetcher.fetch(
+                    url,
+                    headless=True,
+                    network_idle=True,
+                    timeout=30000,
+                )
+                if not page or page.status != 200:
+                    print(f'[Myntra] Sale page {url} returned status {page.status if page else "None"}')
                     continue
 
-        except Exception as e:
-            print(f'[Myntra] Deal page error: {e}')
+                deal_cards = page.css('.product-base') or page.css('[class*="productCard"]')
+                print(f'[Myntra] Found {len(deal_cards)} deal cards from {url}')
+
+                for card in deal_cards[:100]:
+                    try:
+                        brand_el   = card.find('.product-brand')
+                        product_el = card.find('.product-product')
+                        if not brand_el or not product_el:
+                            continue
+                        title = f"{brand_el.text.strip()} - {product_el.text.strip()}"
+
+                        link_el = card.find('a[href]')
+                        if not link_el:
+                            continue
+                        href = link_el.attrib.get('href', '')
+                        if href.startswith('http'):
+                            product_url = href
+                        elif href.startswith('/'):
+                            product_url = f'https://www.myntra.com{href}'
+                        else:
+                            product_url = f'https://www.myntra.com/{href}'
+
+                        price_el = (
+                            card.find('.product-discountedPrice')
+                            or card.find('.product-price')
+                            or card.find('[class*="discountedPrice"]')
+                        )
+                        if not price_el:
+                            continue
+                        price = parse_inr(price_el.text)
+                        if price <= 0:
+                            continue
+
+                        orig_el  = card.find('.product-strike') or card.find('.product-markedPrice')
+                        original = parse_inr(orig_el.text) if orig_el else None
+
+                        img_el    = card.find('img[src]') or card.find('img[data-src]')
+                        image_url = (
+                            img_el.attrib.get('data-src') or img_el.attrib.get('src')
+                            if img_el else None
+                        )
+                        # Fallback: use og:image from page-level meta if card has no image
+                        if not image_url:
+                            image_url = _get_og_image(page)
+
+                        deals_local.append({
+                            'title':          title,
+                            'price':          price,
+                            'original_price': original,
+                            'product_url':    product_url,
+                            'image_url':      image_url,
+                            'source':         'myntra',
+                            'category':       guess_category(title),
+                        })
+                    except Exception:
+                        continue
+
+            except Exception as e:
+                print(f'[Myntra] Deal page error for {url}: {e}')
         return deals_local
 
     loop = asyncio.get_running_loop()

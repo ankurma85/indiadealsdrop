@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { calculateDealScore, generateDealSummary } from '@/lib/ai'
+import { calculateDealScore, generateDealSummary, autoClassifyCategory } from '@/lib/ai'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -54,14 +54,30 @@ export async function POST(request: Request) {
 
       // 3. Get category ID
       let categoryId: number | null = null
-      if (deal.category) {
-        const { data: catData } = await supabase
+      let categorySlug = deal.category
+      
+      // If no category or category not in DB, use autoClassifyCategory
+      if (!categorySlug) {
+        categorySlug = await autoClassifyCategory(deal.title)
+      } else {
+        // Check if the category exists in DB
+        const { data: existingCat } = await supabase
           .from('categories')
           .select('id')
-          .eq('slug', deal.category)
+          .eq('slug', categorySlug)
           .single()
-        categoryId = catData?.id || null
+        if (!existingCat) {
+          categorySlug = await autoClassifyCategory(deal.title)
+        }
       }
+      
+      // Now get the category ID from the (possibly updated) categorySlug
+      const { data: catData } = await supabase
+        .from('categories')
+        .select('id')
+        .eq('slug', categorySlug)
+        .single()
+      categoryId = catData?.id || null
 
       // 4. Calculate discount percentage
       const discountPct = deal.original_price 

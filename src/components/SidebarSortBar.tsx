@@ -2,14 +2,14 @@
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import type { SortKey } from '@/lib/supabase'
 
-const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
-  { key: 'latest',     label: 'Latest',        icon: '⏱' },
-  { key: 'popular',    label: 'Popular',        icon: '🔥' },
-  { key: 'discount',   label: 'Best Discount',  icon: '⚡' },
-  { key: 'price_asc',  label: 'Price: Low–High',icon: '💸' },
-  { key: 'price_desc', label: 'Price: High–Low',icon: '💰' },
-  { key: 'rating',     label: 'Top Rated',      icon: '⭐' },
-  { key: 'brand',      label: 'Brand A–Z',      icon: '🏷' },
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+  { key: 'latest',     label: 'Latest'         },
+  { key: 'popular',    label: 'Popular'         },
+  { key: 'discount',   label: 'Best Discount'   },
+  { key: 'price_asc',  label: 'Price: Low–High' },
+  { key: 'price_desc', label: 'Price: High–Low' },
+  { key: 'rating',     label: 'Top Rated'       },
+  { key: 'brand',      label: 'Brand A–Z'       },
 ]
 
 export default function SidebarSortBar() {
@@ -26,7 +26,7 @@ export default function SidebarSortBar() {
 
   return (
     <div className="sidebar-sort-section">
-      <div className="sidebar-section-label" style={{ paddingTop: 0, marginBottom: 4 }}>Sort By</div>
+      <div className="sidebar-section-label" style={{ paddingTop: 0, marginBottom: 2 }}>Sort By</div>
       {SORT_OPTIONS.map(opt => (
         <button
           key={opt.key}
@@ -34,7 +34,6 @@ export default function SidebarSortBar() {
           className={`sidebar-sort-item${active === opt.key ? ' active' : ''}`}
           aria-pressed={active === opt.key}
         >
-          <span className="sidebar-icon">{opt.icon}</span>
           {opt.label}
         </button>
       ))}

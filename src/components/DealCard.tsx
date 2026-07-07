@@ -4,17 +4,17 @@ import Link from 'next/link'
 import { Deal } from '@/lib/types'
 import DealActions from './DealActions'
 
-// DropHunt-style per-store colour system
-const STORE_COLORS: Record<string, { bg: string; text: string }> = {
-  amazon:   { bg: '#FFF3CD', text: '#856404' },
-  flipkart: { bg: '#E8EEFF', text: '#1a3fbf' },
-  myntra:   { bg: '#FCE4EC', text: '#880e4f' },
-  meesho:   { bg: '#F3E5F5', text: '#6a1b9a' },
-  ajio:     { bg: '#E8F5E9', text: '#1b5e20' },
-  nykaa:    { bg: '#FFF0F5', text: '#c2185b' },
-  croma:    { bg: '#E3F2FD', text: '#0d47a1' },
-  jiomart:  { bg: '#FFF8E1', text: '#f57f17' },
-  snapdeal: { bg: '#FBE9E7', text: '#bf360c' },
+// Per-store colour system — badge bg/text + left border accent
+const STORE_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  amazon:   { bg: '#FFF3CD', text: '#92400e', border: '#E8521A' },
+  flipkart: { bg: '#EEF2FF', text: '#3730a3', border: '#4f46e5' },
+  myntra:   { bg: '#FDF2F8', text: '#9d174d', border: '#ec4899' },
+  meesho:   { bg: '#F5F3FF', text: '#6d28d9', border: '#7c3aed' },
+  ajio:     { bg: '#F0FDF4', text: '#166534', border: '#16a34a' },
+  nykaa:    { bg: '#FFF1F2', text: '#be123c', border: '#f43f5e' },
+  croma:    { bg: '#EFF6FF', text: '#1e40af', border: '#3b82f6' },
+  jiomart:  { bg: '#FFFBEB', text: '#b45309', border: '#f59e0b' },
+  snapdeal: { bg: '#FFF7ED', text: '#c2410c', border: '#ea580c' },
 }
 
 function fmt(p: number) {
@@ -34,7 +34,13 @@ function getStore(deal: Deal) {
   for (const key of Object.keys(STORE_COLORS)) {
     if (name.includes(key)) return { key, ...STORE_COLORS[key] }
   }
-  return { key: name, bg: '#F3F4F6', text: '#555' }
+  return { key: name, bg: '#F3F4F6', text: '#374151', border: '#9CA3AF' }
+}
+
+function getDealScoreColor(score: number) {
+  if (score >= 70) return { bar: '#16a34a', label: '#16a34a', bg: '#F0FDF4' }
+  if (score >= 40) return { bar: '#f59e0b', label: '#b45309', bg: '#FFFBEB' }
+  return { bar: '#dc2626', label: '#dc2626', bg: '#FFF5F5' }
 }
 
 export default function DealCard({ deal }: { deal: Deal }) {
@@ -42,10 +48,12 @@ export default function DealCard({ deal }: { deal: Deal }) {
   const detailUrl = `/deals/${deal.id}`
   const redirectUrl = `/api/redirect/${deal.id}`
   const isTrending = (deal.deal_score ?? 0) >= 70
+  const scoreColor = deal.deal_score ? getDealScoreColor(deal.deal_score) : null
 
   return (
-    <div className="deal-card">
-      {/* Trending badge row */}
+    <div className="deal-card" style={{ borderLeft: `4px solid ${store.border}` }}>
+
+      {/* Trending banner */}
       {isTrending && (
         <div className="trending-row">
           <span className="trending-icon">📈</span>
@@ -61,45 +69,51 @@ export default function DealCard({ deal }: { deal: Deal }) {
               src={deal.image_url}
               alt={deal.title}
               fill
-              sizes="88px"
+              sizes="108px"
               className="object-contain"
               unoptimized={true}
             />
           ) : (
-            <span className="text-3xl">{deal.categories?.icon ?? '🛍️'}</span>
+            <div className="deal-img-fallback" style={{ background: store.bg }}>
+              <span style={{ fontSize: 36 }}>{deal.categories?.icon ?? '🛍️'}</span>
+            </div>
           )}
-          {deal.discount_pct ? (
-            <span className="deal-badge">{deal.discount_pct}% OFF</span>
-          ) : null}
         </Link>
 
         {/* Content */}
         <div className="deal-body">
-          {/* Store badge — DropHunt per-store colours */}
+
+          {/* Store badge row */}
           <div className="deal-head-row">
-            <span
-              className="store-badge"
-              style={{ background: store.bg, color: store.text }}
-            >
+            <span className="store-badge" style={{ background: store.bg, color: store.text }}>
               {deal.sources?.name ?? 'Amazon India'}
             </span>
+            {deal.categories?.name && (
+              <span className="cat-label">{deal.categories.icon} {deal.categories.name}</span>
+            )}
+            <span className="deal-time" suppressHydrationWarning>{ago(deal.posted_at)}</span>
           </div>
 
-          <Link href={detailUrl} className="deal-title-link" style={{ textDecoration: 'none' }}>
+          {/* Title */}
+          <Link href={detailUrl} className="deal-title-link">
             <div className="deal-title">{deal.title}</div>
           </Link>
 
+          {/* Prices */}
           <div className="deal-prices">
             <span className="deal-price">{fmt(deal.current_price)}</span>
             {deal.original_price && deal.original_price > deal.current_price && (
               <span className="deal-mrp">{fmt(deal.original_price)}</span>
             )}
             {deal.discount_pct ? (
-              <span className="deal-off">-{deal.discount_pct}%</span>
+              <span className="deal-off-big">-{deal.discount_pct}% OFF</span>
             ) : null}
+            {deal.is_free_delivery && (
+              <span className="deal-free-pill">📦 Free delivery</span>
+            )}
           </div>
 
-          {/* Coupon code pill — DropHunt style */}
+          {/* Coupon */}
           {deal.coupon_code && (
             <div className="coupon-row">
               <span className="coupon-icon">🎫</span>
@@ -108,52 +122,50 @@ export default function DealCard({ deal }: { deal: Deal }) {
             </div>
           )}
 
-          <div className="deal-meta">
+          {/* Metadata: Rating, Free Delivery, Deal Score */}
+          <div className="deal-meta-row">
             {deal.rating && (
-              <span className="deal-rating">
-                ⭐ {deal.rating}
-                <span className="text-text3" style={{ marginLeft: 4 }}>
-                  ({(deal.review_count ?? 0).toLocaleString('en-IN')})
-                </span>
-              </span>
+              <div className="deal-rating-row">
+                ⭐ <strong>{deal.rating}</strong>
+                <span className="deal-rating-count">({(deal.review_count ?? 0).toLocaleString('en-IN')})</span>
+              </div>
             )}
             {deal.is_free_delivery && (
-              <span className="deal-free">📦 FREE Delivery</span>
+              <span className="deal-free-pill">📦 Free delivery</span>
             )}
-            {deal.deal_score && (
-              <span
-                className="section-badge"
-                style={{ fontSize: 10, marginLeft: 'auto', background: 'var(--bg3)', borderColor: 'var(--border)' }}
-              title={`Deal Score: ${deal.deal_score}/100`}
-              >
-                🔥 {deal.deal_score}
-              </span>
+            {/* Deal Score bar — compact */}
+            {scoreColor && deal.deal_score && (
+              <div className="deal-score-compact">
+                <span className="deal-score-label" style={{ color: scoreColor.label, background: scoreColor.bg }}>
+                  Score: {deal.deal_score}/100
+                </span>
+                <div className="deal-score-bar-bg-compact">
+                  <div
+                    className="deal-score-bar-fill"
+                    style={{ width: `${deal.deal_score}%`, background: scoreColor.bar }}
+                  />
+                </div>
+              </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Footer: votes + poster row + CTA */}
-      <div className="deal-footer-col">
+      {/* Footer: votes + CTA */}
+      <div className="deal-footer-row">
         <DealActions
           dealId={deal.id}
           initialUpvotes={deal.upvotes || 0}
           initialDownvotes={deal.downvotes || 0}
         />
-
-        <div className="deal-poster-row">
-          <div className="poster-avatar poster-user">?</div>
-          <span className="poster-name">anonymous</span>
-          <span className="poster-time" suppressHydrationWarning>{ago(deal.posted_at)}</span>
-          <a
-            href={redirectUrl}
-            target="_blank"
-            rel="noopener sponsored"
-            className="deal-cta-btn"
-          >
-            View deal →
-          </a>
-        </div>
+        <a
+          href={redirectUrl}
+          target="_blank"
+          rel="noopener sponsored"
+          className="deal-cta-filled"
+        >
+          Get Deal →
+        </a>
       </div>
     </div>
   )

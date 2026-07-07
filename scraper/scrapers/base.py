@@ -25,12 +25,15 @@ def parse_inr(text: str) -> float:
         return 0.0
 
 CATEGORY_MAP = {
-    'electronics': ['laptop','phone','mobile','tablet','headphone','camera','tv','monitor','keyboard','mouse','charger','speaker'],
-    'fashion':     ['shirt','jeans','shoes','saree','kurta','dress','jacket','watch','bag','wallet','sneaker','sandal'],
-    'home':        ['mixer','cooker','fan','mattress','pillow','sofa','curtain','lamp','vacuum','iron','kettle','pressure'],
-    'beauty':      ['serum','moisturiser','lipstick','shampoo','conditioner','sunscreen','perfume','foundation','mascara','cream'],
-    'grocery':     ['oil','rice','dal','flour','sugar','tea','coffee','biscuit','snack','juice','ghee','spice'],
-    'sports':      ['gym','yoga','cricket','football','cycling','protein','fitness','dumbell','treadmill'],
+    'electronics': ['laptop','phone','mobile','tablet','headphone','camera','tv','monitor','keyboard','mouse','charger','speaker','ssd','ram','iphone','samsung','oneplus','earphone','buds','ipad','smartwatch','television'],
+    'kitchen':     ['cooker','pan','induction','chimney','mixer','grinder','kettle','bottle','knife','spatula','tawa','juicer','toaster','oven','air fryer'],
+    'fashion':     ['shirt','tshirt','jeans','dress','kurta','saree','shoes','sneakers','jacket','hoodie','socks','watch','sunglasses','handbag','wallet','sandal'],
+    'home':        ['sofa','curtain','bedsheet','pillow','rug','lamp','bulb','chair','table','shelf','hanger','clock','vase','mattress'],
+    'beauty':      ['lipstick','shampoo','cream','serum','lotion','face wash','sunscreen','perfume','makeup','eyeliner','mascara','conditioner','moisturiser'],
+    'sports':      ['cricket','bat','ball','badminton','racket','dumbbells','treadmill','cycle','yoga mat','shoes','jersey','gym','yoga','football','cycling','protein','fitness','dumbell'],
+    'books':       ['book','novel','paperback','hardcover','comics','biography','textbook','encyclopedia'],
+    'toys':        ['toy','doll','puzzle','lego','board game','diaper','baby','stroller','action figure','cradle'],
+    'grocery':     ['tea','coffee','rice','oil','soap','detergent','pasta','snack','chocolate','biscuit','almond','cashew','dal','flour','sugar','juice','ghee','spice'],
 }
 
 def guess_category(title: str) -> str:
@@ -38,4 +41,4 @@ def guess_category(title: str) -> str:
     for cat, keywords in CATEGORY_MAP.items():
         if any(k in t for k in keywords):
             return cat
-    return 'other'
+    return 'grocery'

@@ -34,16 +34,16 @@ export default async function Home({
       {/* HERO */}
       <div className="hero">
         <div className="hero-banner">
-          <p className="hero-label">AI-curated · Updated every 20 min</p>
-          <h1 className="hero-title">Best Deals from Amazon, Flipkart &amp; More</h1>
+          <p className="hero-label">Live Deal Feed • AI Curated</p>
+          <h1 className="hero-title">Today's Best Deals in India — Amazon, Myntra & More</h1>
           <div className="hero-stats">
             <div className="hero-stat">
               <span className="hero-stat-num">{stats.count}</span>
-              <span className="hero-stat-label">Live deals</span>
+              <span className="hero-stat-label">Active Deals</span>
             </div>
             <div className="hero-stat">
               <span className="hero-stat-num">{stats.avgDiscount}%</span>
-              <span className="hero-stat-label">Avg. discount</span>
+              <span className="hero-stat-label">Avg. Discount</span>
             </div>
           </div>
         </div>
