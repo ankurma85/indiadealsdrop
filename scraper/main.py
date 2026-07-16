@@ -73,6 +73,9 @@ async def run_store(name: str, fn) -> list[dict]:
     print(f'\n[{name.upper()}] Starting scrape...')
     try:
         deals = await fn()
+        # Enforce the correct source tag centrally
+        for deal in deals:
+            deal['source'] = name
         print(f'[{name.upper()}] Scraped {len(deals)} deals')
         return deals
     except Exception as e:

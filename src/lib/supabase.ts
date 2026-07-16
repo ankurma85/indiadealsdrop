@@ -14,18 +14,26 @@ export async function getDeals(
   sort: SortKey = 'latest',
   limit = 50
 ): Promise<Deal[]> {
-  const selectStr = category && category !== 'all'
-    ? '*, categories!inner(id,name,slug,icon), sources(id,name,slug)'
-    : '*, categories(id,name,slug,icon), sources(id,name,slug)'
-
   let query = supabase
     .from('deals')
-    .select(selectStr)
+    .select('*, categories(id,name,slug,icon), sources(id,name,slug)')
     .eq('is_active', true)
 
-  // Category filter
+  // Category filter: resolve slug -> category_id, then filter on the FK column directly.
+  // NOTE: .eq('categories.slug', value) does NOT work reliably in Supabase JS v2
+  // for filtering on joined tables — it silently returns all rows.
   if (category && category !== 'all') {
-    query = query.eq('categories.slug', category)
+    const { data: catRow, error: catErr } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('slug', category)
+      .single()
+
+    if (catErr || !catRow) {
+      console.warn(`getDeals: unknown category slug "${category}", returning empty`)
+      return []
+    }
+    query = query.eq('category_id', catRow.id)
   }
 
   // Sorting
@@ -94,11 +102,23 @@ export async function getFeaturedDeals(limit = 8): Promise<Deal[]> {
 
 // ── Fetch deals by category ───────────────────────────────
 export async function getDealsByCategory(slug: string, limit = 50): Promise<Deal[]> {
+  // Resolve slug -> category_id first (see getDeals() for why .eq('categories.slug') is avoided)
+  const { data: catRow, error: catErr } = await supabase
+    .from('categories')
+    .select('id')
+    .eq('slug', slug)
+    .single()
+
+  if (catErr || !catRow) {
+    console.warn(`getDealsByCategory: unknown slug "${slug}"`)
+    return []
+  }
+
   const { data, error } = await supabase
     .from('deals')
-    .select('*, categories!inner(id,name,slug,icon), sources(id,name,slug)')
+    .select('*, categories(id,name,slug,icon), sources(id,name,slug)')
     .eq('is_active', true)
-    .eq('categories.slug', slug)
+    .eq('category_id', catRow.id)
     .order('posted_at', { ascending: false })
     .limit(limit)
 

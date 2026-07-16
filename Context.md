@@ -98,7 +98,12 @@ IndiaDealsDrop is an AI-first affiliate deal discovery platform that discovers, 
 - [x] **Branding Updated**: Changed "DealPilot AI" to "IndiaDealsDrop" in all UI text, comments, and metadata.
 - [x] **Category Classification Fixed**: Updated scraper's CATEGORY_MAP to match Supabase categories (added 'kitchen', 'books', 'toys'), changed fallback from 'other' to 'grocery', and updated webhook to use autoClassifyCategory as a fallback for invalid categories.
 - [x] **Myntra Scraper Enhanced**: Updated `scraper/scrapers/myntra.py` to scrape from multiple URLs: original sale page and sorted sale page with 100 rows per URL.
-
+- [x] **Supabase Related Table Filtering Fix**: Fixed a critical bug in `getDeals()` and `getDealsByCategory()` where `.eq('categories.slug', value)` silently failed (due to Supabase JS v2 limitation on joined tables). Now resolves the slug to `category_id` first, then filters on the FK column.
+- [x] **Scraper Category Accuracy (guess_category)**: 
+  - Fixed first-match wins logic to score all categories and return the best match.
+  - Used word-boundary regex (`\b`) to prevent substring false positives (e.g. "fan" inside "shampoo").
+  - Added tie-breaker logic based on total characters matched.
+  - Massively expanded keyword lists per category and changed default fallback to 'electronics' (safest for Indian deals).
 ---
 
 ## 🎨 UI Redesign Proposal (Session 4 — July 2026)
