@@ -64,30 +64,134 @@ export function calculateDealScore(params: {
 
 /**
  * 2. Smart Categories Auto-Classification
+ *
+ * Scoring-based keyword classifier — mirrors the Python scraper's `guess_category()` logic.
+ * Scores ALL categories, picks the highest hit-count (tie-broken by total chars matched).
+ * Falls back to Gemini API (production) or Ollama (local dev) for titles that score zero.
  */
+
+// Canonical keyword map — each keyword belongs to exactly ONE category.
+// Conflicts (e.g. "shoes", "shampoo") are resolved here; sport-specific variants added to sports.
+const CATEGORY_KEYWORD_MAP: Record<string, string[]> = {
+  electronics: [
+    'laptop', 'phone', 'mobile', 'tablet', 'headphone', 'camera', 'tv', 'monitor',
+    'keyboard', 'mouse', 'charger', 'speaker', 'ssd', 'ram', 'iphone', 'samsung',
+    'oneplus', 'earphone', 'buds', 'ipad', 'smartwatch', 'television', 'redmi',
+    'realme', 'oppo', 'vivo', 'poco', 'asus', 'lenovo', 'hp', 'dell', 'acer',
+    'power bank', 'powerbank', 'usb', 'hdmi', 'adapter', 'cable', 'router', 'wifi',
+    'bluetooth', 'airpods', 'earbuds', 'neckband', 'led', 'processor', 'gpu',
+    'pendrive', 'hard disk', 'hard drive', 'webcam', 'printer', 'graphics card',
+    'mi', 'sony', 'lg', 'boat', 'jbl', 'noise', 'zebronics',
+  ],
+  kitchen: [
+    'cooker', 'pan', 'induction', 'chimney', 'mixer', 'grinder', 'kettle',
+    'knife', 'spatula', 'tawa', 'juicer', 'toaster', 'oven', 'air fryer', 'pressure',
+    'kadai', 'cookware', 'utensil', 'bowl', 'plate', 'cup', 'mug', 'flask', 'thermos',
+    'refrigerator', 'fridge', 'washing machine', 'dishwasher', 'microwave',
+  ],
+  fashion: [
+    'shirt', 'tshirt', 't-shirt', 'jeans', 'dress', 'kurta', 'saree', 'shoes',
+    'sneakers', 'jacket', 'hoodie', 'socks', 'watch', 'sunglasses', 'handbag',
+    'wallet', 'sandal', 'leggings', 'top', 'kurti', 'palazzo', 'salwar', 'dupatta',
+    'heels', 'boots', 'loafers', 'cap', 'hat', 'belt', 'trouser', 'blazer', 'suit',
+    'innerwear', 'brief', 'bra', 'lingerie', 'trackpant', 'shorts', 'skirt', 'blouse',
+  ],
+  home: [
+    'sofa', 'curtain', 'bedsheet', 'pillow', 'rug', 'lamp', 'bulb', 'chair', 'table',
+    'shelf', 'hanger', 'clock', 'vase', 'mattress', 'bed', 'blanket', 'towel',
+    'doormat', 'laundry', 'vacuum', 'broom', 'mop', 'bucket', 'dustbin', 'organiser',
+    'photo frame', 'wall art', 'mirror', 'candle', 'decoration', 'fairy light',
+  ],
+  beauty: [
+    'lipstick', 'shampoo', 'cream', 'serum', 'lotion', 'face wash', 'sunscreen',
+    'perfume', 'makeup', 'eyeliner', 'mascara', 'conditioner', 'moisturiser',
+    'body wash', 'face mask', 'toner', 'foundation', 'blush', 'kajal', 'nail polish',
+    'hair oil', 'hair serum', 'face oil', 'deodorant', 'body lotion', 'lip balm',
+    'face scrub', 'under eye', 'hair color', 'henna', 'beard',
+  ],
+  sports: [
+    'cricket', 'bat', 'ball', 'badminton', 'racket', 'dumbbells', 'treadmill',
+    'cycle', 'yoga mat', 'jersey', 'gym', 'yoga', 'football', 'cycling', 'protein',
+    'fitness', 'dumbbell', 'exercise', 'skipping', 'sports shoes', 'running shoes',
+    'swimming', 'gloves', 'shin guard', 'helmet', 'basketball', 'volleyball',
+    'whey', 'supplement', 'creatine', 'shaker',
+  ],
+  books: [
+    'book', 'novel', 'paperback', 'hardcover', 'comics', 'biography', 'textbook',
+    'encyclopedia', 'magazine', 'journal', 'notebook', 'planner', 'diary',
+    'kindle', 'ebook', 'audiobook',
+  ],
+  toys: [
+    'toy', 'doll', 'puzzle', 'lego', 'board game', 'diaper', 'baby', 'stroller',
+    'action figure', 'cradle', 'rattle', 'stuffed', 'tricycle',
+    'remote control', 'rc car', 'kids', 'children',
+  ],
+  grocery: [
+    'tea', 'coffee', 'rice', 'cooking oil', 'soap', 'detergent', 'pasta', 'snack',
+    'chocolate', 'biscuit', 'almond', 'cashew', 'dal', 'flour', 'sugar', 'juice',
+    'ghee', 'spice', 'sauce', 'pickle', 'jam', 'honey', 'dry fruit', 'oats',
+    'cornflakes', 'cereal', 'noodles', 'chips', 'popcorn', 'mineral water',
+    'vitamin', 'health drink',
+  ],
+}
+
 export async function autoClassifyCategory(title: string, description = ''): Promise<string> {
   const fullText = `${title} ${description}`.toLowerCase()
 
-  // Keyword rules for immediate, fast matching
-  const rules: { keys: string[]; slug: string }[] = [
-    { keys: ['phone', 'mobile', 'iphone', 'samsung galaxy', 'oneplus', 'charger', 'buds', 'earphone', 'headphone', 'laptop', 'tablet', 'ipad', 'smartwatch', 'tv', 'television', 'monitor', 'keyboard', 'ssd', 'ram'], slug: 'electronics' },
-    { keys: ['cooker', 'pan', 'induction', 'chimney', 'mixer', 'grinder', 'kettle', 'bottle', 'knife', 'spatula', 'tawa', 'juicer', 'toaster', 'oven', 'air fryer'], slug: 'kitchen' },
-    { keys: ['shirt', 'tshirt', 'jeans', 'dress', 'kurta', 'saree', 'shoes', 'sneakers', 'jacket', 'hoodie', 'socks', 'watch', 'sunglasses', 'handbag', 'wallet'], slug: 'fashion' },
-    { keys: ['sofa', 'curtain', 'bedsheet', 'pillow', 'rug', 'lamp', 'bulb', 'chair', 'table', 'shelf', 'hanger', 'clock', 'vase'], slug: 'home' },
-    { keys: ['lipstick', 'shampoo', 'cream', 'serum', 'lotion', 'face wash', 'sunscreen', 'perfume', 'makeup', 'eyeliner', 'mascara', 'conditioner'], slug: 'beauty' },
-    { keys: ['cricket', 'bat', 'ball', 'badminton', 'racket', 'dumbbells', 'treadmill', 'cycle', 'yoga mat', 'shoes', 'jersey', 'gym'], slug: 'sports' },
-    { keys: ['book', 'novel', 'paperback', 'hardcover', 'comics', 'biography', 'textbook', 'encyclopedia'], slug: 'books' },
-    { keys: ['toy', 'doll', 'puzzle', 'lego', 'board game', 'diaper', 'baby', 'stroller', 'action figure', 'cradle'], slug: 'toys' },
-    { keys: ['tea', 'coffee', 'rice', 'oil', 'shampoo', 'soap', 'detergent', 'pasta', 'snack', 'chocolate', 'biscuit', 'almond', 'cashew'], slug: 'grocery' }
-  ]
+  // --- Pass 1: Scoring (count keyword hits, tie-break on total chars matched) ---
+  let bestCat = 'electronics' // sensible default for Indian e-commerce
+  let bestScore = 0
+  let bestChars = 0
 
-  for (const rule of rules) {
-    if (rule.keys.some(key => fullText.includes(key))) {
-      return rule.slug
+  for (const [cat, keywords] of Object.entries(CATEGORY_KEYWORD_MAP)) {
+    let score = 0
+    let chars = 0
+    for (const kw of keywords) {
+      if (fullText.includes(kw)) {
+        score++
+        chars += kw.length
+      }
+    }
+    if (score > bestScore || (score === bestScore && score > 0 && chars > bestChars)) {
+      bestScore = score
+      bestChars = chars
+      bestCat = cat
     }
   }
 
-  // If local Ollama is available, ask it to categorize
+  // If at least one keyword matched, return immediately — no LLM needed
+  if (bestScore > 0) {
+    return bestCat
+  }
+
+  // --- Pass 2: Gemini API (production cloud fallback) ---
+  const geminiKey = process.env.GEMINI_API_KEY
+  if (geminiKey) {
+    try {
+      const slugs = CATEGORIES.map(c => c.slug).filter(s => s !== 'all').join(', ')
+      const prompt = `Classify this Indian e-commerce product into exactly one of these category slugs: ${slugs}.\nProduct title: "${title}"\nRespond with only the slug, nothing else.`
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+          signal: AbortSignal.timeout(5000),
+        }
+      )
+      if (res.ok) {
+        const body = await res.json()
+        const slug = body?.candidates?.[0]?.content?.parts?.[0]?.text?.trim().toLowerCase()
+        if (slug && CATEGORIES.some(c => c.slug === slug)) {
+          return slug
+        }
+      }
+    } catch (err) {
+      console.warn('Gemini classification failed, trying Ollama:', err)
+    }
+  }
+
+  // --- Pass 3: Local Ollama (dev fallback) ---
   if (await isOllamaAvailable()) {
     try {
       const slugs = CATEGORIES.map(c => c.slug).filter(s => s !== 'all').join(', ')
@@ -99,11 +203,8 @@ Response format: Output only the category slug, nothing else.`
       const res = await fetch(`${OLLAMA_HOST}/api/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: OLLAMA_MODEL,
-          prompt,
-          stream: false
-        })
+        body: JSON.stringify({ model: OLLAMA_MODEL, prompt, stream: false }),
+        signal: AbortSignal.timeout(8000),
       })
       if (res.ok) {
         const body = await res.json()
@@ -113,11 +214,11 @@ Response format: Output only the category slug, nothing else.`
         }
       }
     } catch (err) {
-      console.warn('Ollama classification failed, fell back to keyword rules:', err)
+      console.warn('Ollama classification failed:', err)
     }
   }
 
-  return 'grocery' // default fallback category
+  return 'electronics' // safe default for Indian e-commerce
 }
 
 /**

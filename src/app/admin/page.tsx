@@ -12,6 +12,8 @@ export default function AdminDashboardPage() {
   const [jobs, setJobs] = useState<AgentJob[]>([])
   const [runningAgent, setRunningAgent] = useState<string | null>(null)
   const [consoleLogs, setConsoleLogs] = useState<string>('Ready. Click any trigger to run an AI Agent...')
+  const [reclassifyDryRun, setReclassifyDryRun] = useState(true)
+  const [reclassifyIncludeGrocery, setReclassifyIncludeGrocery] = useState(true)
 
   // Check admin status first
   useEffect(() => {
@@ -60,6 +62,31 @@ Result: ${JSON.stringify(data.stats || data.message || data, null, 2)}`)
     } catch (err: any) {
       console.error(err)
       setConsoleLogs(prev => `${prev}\n[${new Date().toLocaleTimeString()}] ❌ Failed: ${err.message}`)
+    } finally {
+      setRunningAgent(null)
+    }
+  }
+
+  const triggerReclassify = async () => {
+    setRunningAgent('reclassify')
+    setConsoleLogs(prev => `${prev}\n\n[${new Date().toLocaleTimeString()}] Starting Reclassify Agent (dry-run: ${reclassifyDryRun}, includeGrocery: ${reclassifyIncludeGrocery})...`)
+    try {
+      const res = await fetch('/api/agents/reclassify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dryRun: reclassifyDryRun, includeGrocery: reclassifyIncludeGrocery })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.reason || 'Server error')
+      const preview = (data.preview || []).filter((r: any) => r.changed)
+        .slice(0, 20)
+        .map((r: any) => `  [${r.id}] ${r.title.slice(0, 40).padEnd(40)} | ${(r.oldSlug ?? 'null').padEnd(10)} → ${r.newSlug}`)
+        .join('\n')
+      setConsoleLogs(prev => `${prev}\n[${new Date().toLocaleTimeString()}] Reclassify ${
+        reclassifyDryRun ? '(DRY RUN)' : 'COMPLETE'
+      }\nTotal scanned: ${data.total} | Will update: ${data.willUpdate} | Actually updated: ${data.updated}\n${preview ? '\nSample changes:\n' + preview : '(no changes needed)'}`)
+    } catch (err: any) {
+      setConsoleLogs(prev => `${prev}\n[${new Date().toLocaleTimeString()}] ❌ Reclassify failed: ${err.message}`)
     } finally {
       setRunningAgent(null)
     }
@@ -138,6 +165,42 @@ Result: ${JSON.stringify(data.stats || data.message || data, null, 2)}`)
             >
               {runningAgent === 'posting' ? 'Running...' : 'Trigger'}
             </button>
+          </div>
+
+          {/* Reclassify Categories */}
+          <div className="admin-job-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+            <div className="job-meta">
+              <span className="job-title">🏷️ Reclassify Categories</span>
+              <span className="job-meta" style={{ fontSize: 10, color: 'var(--text3)' }}>Re-runs category classifier on NULL / misclassified deals</span>
+            </div>
+            <div style={{ display: 'flex', gap: 12, fontSize: 12, color: 'var(--text2)', alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  id="reclassify-dry-run"
+                  checked={reclassifyDryRun}
+                  onChange={e => setReclassifyDryRun(e.target.checked)}
+                />
+                Dry-run (preview only)
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  id="reclassify-include-grocery"
+                  checked={reclassifyIncludeGrocery}
+                  onChange={e => setReclassifyIncludeGrocery(e.target.checked)}
+                />
+                Also re-classify Grocery deals
+              </label>
+              <button
+                onClick={triggerReclassify}
+                disabled={runningAgent !== null}
+                className="btn-sm"
+                id="reclassify-btn"
+              >
+                {runningAgent === 'reclassify' ? 'Running...' : 'Run'}
+              </button>
+            </div>
           </div>
         </div>
       </div>

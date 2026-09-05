@@ -104,6 +104,25 @@ IndiaDealsDrop is an AI-first affiliate deal discovery platform that discovers, 
   - Used word-boundary regex (`\b`) to prevent substring false positives (e.g. "fan" inside "shampoo").
   - Added tie-breaker logic based on total characters matched.
   - Massively expanded keyword lists per category and changed default fallback to 'electronics' (safest for Indian deals).
+- [x] **Category Classification Overhaul (autoClassifyCategory in ai.ts)**:
+  - Replaced first-match-wins `includes()` rule chain with a full scoring loop over `CATEGORY_KEYWORD_MAP` (same approach as Python scraper).
+  - Eliminated keyword conflicts: `shampoo` removed from grocery, `shoes` removed from sports (kept in fashion; `sports shoes`/`running shoes` added to sports for specificity).
+  - Expanded keyword coverage per category: `refrigerator`, `fridge`, `washing machine`, `microwave` → kitchen; `mattress`, `bedsheet`, `blanket`, `vacuum` → home; `beard`, `deodorant`, `hair oil` → beauty; `router`, `pendrive`, `hard disk`, `printer` → electronics; `kindle`, `ebook`, `audiobook` → books; etc.
+  - Changed default fallback from `'grocery'` → `'electronics'` (far more appropriate for Indian e-commerce).
+  - Added **Gemini API** (`gemini-2.0-flash`) as a production cloud LLM fallback when `GEMINI_API_KEY` env var is set; Ollama remains a local dev fallback.
+  - Added `AbortSignal.timeout()` to both LLM fetch calls to prevent hanging.
+- [x] **Retroactive Category Fix SQL** (`supabase/fix_categories.sql`):
+  - Run-once script for Supabase SQL editor that fixes existing miscategorised deals.
+  - Step 1: Sets `NULL` category_id deals to 'electronics'.
+  - Step 2: Re-classifies deals wrongly stuck in 'grocery' using ILIKE title matching across all 8 other categories.
+  - Includes before/after distribution queries for verification.
+- [x] **Admin Reclassify Categories** (`/api/agents/reclassify`):
+  - New admin-only POST endpoint that re-runs `autoClassifyCategory()` over all NULL (and optionally grocery) deals.
+  - Supports `dryRun: true` for previewing changes before committing.
+  - Returns a preview of which deals changed category, with old/new slug comparison.
+  - Exposed in `/admin` page as a new "🏷️ Reclassify Categories" panel with dry-run + include-grocery checkboxes.
+- [x] **New env var**: `GEMINI_API_KEY` — add to `.env.local` and GitHub/Netlify secrets for production LLM classification.
+
 ---
 
 ## 🎨 UI Redesign Proposal (Session 4 — July 2026)
