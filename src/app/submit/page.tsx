@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { CATEGORIES } from '@/lib/types'
+import type { CategoryRow } from '@/lib/categories'
 
 export default function SubmitDealPage() {
   const router = useRouter()
@@ -20,11 +20,21 @@ export default function SubmitDealPage() {
   const [originalPrice, setOriginalPrice] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [categoryId, setCategoryId] = useState('')
+  const [categories, setCategories] = useState<CategoryRow[]>([])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setUser(data?.session?.user ?? null)
     })
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/categories')
+      .then(res => res.json())
+      .then(data => { if (!cancelled) setCategories(data.categories ?? []) })
+      .catch(() => {})
+    return () => { cancelled = true }
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -173,8 +183,8 @@ export default function SubmitDealPage() {
               onChange={(e) => setCategoryId(e.target.value)}
             >
               <option value="">Auto-classify using AI</option>
-              {CATEGORIES.filter(c => c.slug !== 'all').map(cat => (
-                <option key={cat.slug} value={CATEGORIES.indexOf(cat)}>
+              {categories.filter(c => c.slug !== 'all').map(cat => (
+                <option key={cat.slug} value={cat.id}>
                   {cat.icon} {cat.name}
                 </option>
               ))}

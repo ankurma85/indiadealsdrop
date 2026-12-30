@@ -3,8 +3,8 @@
  * Implements Deal Scoring, Summarization, Auto-Classification, and Moderation
  */
 
-import { CATEGORIES } from './types'
 import { classifyDealCategory } from './ai/classify'
+import type { ClassificationResult } from './ai/classify'
 
 const OLLAMA_HOST = process.env.OLLAMA_HOST || 'http://localhost:11434'
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'llama3'
@@ -63,15 +63,9 @@ export function calculateDealScore(params: {
   return Math.min(100, Math.max(0, score))
 }
 
-/**
- * 2. Smart Categories Auto-Classification
- *
- * Uses the AI Classification Engine to determine the best category based on title and description.
- */
-export async function autoClassifyCategory(title: string, description = ''): Promise<string> {
+export async function autoClassifyCategory(title: string, description = ''): Promise<ClassificationResult> {
   return classifyDealCategory(title, description);
 }
-
 /**
  * 3. AI Deal Summaries
  */

@@ -122,18 +122,3 @@ export interface AffiliateClick {
   tracking_id: string | null
   converted: boolean
 }
-
-export const CATEGORIES = [
-  { slug: 'all',         name: 'All Deals',   icon: '🔥' },
-  { slug: 'electronics', name: 'Electronics', icon: '📱' },
-  { slug: 'kitchen',     name: 'Kitchen',     icon: '🍳' },
-  { slug: 'fashion',     name: 'Fashion',     icon: '👗' },
-  { slug: 'home',        name: 'Home',        icon: '🏠' },
-  { slug: 'beauty',      name: 'Beauty',      icon: '💄' },
-  { slug: 'sports',      name: 'Sports',      icon: '⚽' },
-  { slug: 'books',       name: 'Books',       icon: '📚' },
-  { slug: 'toys',        name: 'Toys',        icon: '🧸' },
-  { slug: 'grocery',     name: 'Grocery',     icon: '🛒' },
-] as const
-
-export type CategorySlug = typeof CATEGORIES[number]['slug']

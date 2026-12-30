@@ -1,7 +1,7 @@
 import CategoryChips from '@/components/CategoryChips'
 import DealCard from '@/components/DealCard'
 import { getDealsByCategory } from '@/lib/supabase'
-import { CATEGORIES } from '@/lib/types'
+import { getCategories } from '@/lib/categories'
 import { notFound } from 'next/navigation'
 
 export async function generateMetadata({
@@ -10,7 +10,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const cat = CATEGORIES.find(c => c.slug === slug)
+  const cat = (await getCategories()).find(c => c.slug === slug)
   if (!cat) return { title: 'Category' }
   return { title: `${cat.name} Deals` }
 }
@@ -22,11 +22,13 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params
 
-  if (!CATEGORIES.some(c => c.slug === slug && c.slug !== 'all')) {
+  const categories = await getCategories()
+  const cat = categories.find(c => c.slug === slug && c.slug !== 'all')
+
+  if (!cat) {
     notFound()
   }
 
-  const cat = CATEGORIES.find(c => c.slug === slug)!
   const deals = await getDealsByCategory(slug)
 
   return (

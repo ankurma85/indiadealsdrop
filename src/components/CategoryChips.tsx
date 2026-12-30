@@ -1,21 +1,20 @@
 'use client'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { CATEGORIES } from '@/lib/types'
+import { useEffect, useState, Suspense } from 'react'
+import type { CategoryRow } from '@/lib/categories'
 
 interface Props {
   active: string
 }
 
-import { Suspense } from 'react'
-
-function CategoryChipsContent({ active }: Props) {
+function CategoryChipsContent({ active, categories }: Props & { categories: CategoryRow[] }) {
   const router   = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
   function select(slug: string) {
     const params = new URLSearchParams(searchParams.toString())
-    
+
     if (slug === 'all') {
       params.delete('cat')
       const query = params.toString()
@@ -29,7 +28,7 @@ function CategoryChipsContent({ active }: Props) {
   return (
     <div className="categories-wrap">
       <div className="categories-scroll">
-        {CATEGORIES.map(c => (
+        {categories.map(c => (
           <button
             key={c.slug}
             data-cat={c.slug}
@@ -45,9 +44,20 @@ function CategoryChipsContent({ active }: Props) {
 }
 
 export default function CategoryChips({ active }: Props) {
+  const [categories, setCategories] = useState<CategoryRow[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/categories')
+      .then(res => res.json())
+      .then(data => { if (!cancelled) setCategories(data.categories ?? []) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
   return (
     <Suspense fallback={<div className="categories-wrap" style={{height: 44}}></div>}>
-      <CategoryChipsContent active={active} />
+      <CategoryChipsContent active={active} categories={categories} />
     </Suspense>
   )
 }

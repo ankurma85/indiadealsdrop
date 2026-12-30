@@ -30,8 +30,8 @@ export async function POST(request: Request) {
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
     
     // Purge deals older than 1 week
-    const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-    await supabase.from('deals').delete().lt('posted_at', oneWeekAgo)
+    //const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+    //await supabase.from('deals').delete().lt('posted_at', oneWeekAgo)
 
     let insertedCount = 0
     let duplicateCount = 0
@@ -60,23 +60,30 @@ export async function POST(request: Request) {
       // 3. Get category ID
       let categoryId: number | null = null
       let categorySlug = deal.category
-      
-      // If no category or category not in DB, use autoClassifyCategory
-      if (!categorySlug) {
-        categorySlug = await autoClassifyCategory(deal.title)
-      } else {
-        // Check if the category exists in DB
-        const { data: existingCat } = await supabase
-          .from('categories')
-          .select('id')
-          .eq('slug', categorySlug)
-          .single()
-        if (!existingCat) {
-          categorySlug = await autoClassifyCategory(deal.title)
+
+      const needsClassification = !categorySlug || !(
+        await supabase.from('categories').select('id').eq('slug', categorySlug).single()
+      ).data
+
+      if (needsClassification) {
+        const result = await autoClassifyCategory(deal.title)
+        categorySlug = result.category
+
+        // If the classifier couldn't confidently match an existing
+        // category, it may have suggested a brand new one. Log it for
+        // the nightly promotion job instead of silently mis-tagging --
+        // this is the self-healing loop: recurring suggestions (5+
+        // occurrences) get auto-promoted into real categories with zero
+        // code changes.
+        if (result.suggestedNew) {
+          await supabase.rpc('record_category_suggestion', {
+            p_slug: result.suggestedNew.slug,
+            p_name: result.suggestedNew.name,
+            p_title: deal.title,
+          })
         }
       }
-      
-      // Now get the category ID from the (possibly updated) categorySlug
+
       const { data: catData } = await supabase
         .from('categories')
         .select('id')

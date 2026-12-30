@@ -1,10 +1,10 @@
 import Link from 'next/link'
-import { CATEGORIES } from '@/lib/types'
+import { getCategories } from '@/lib/categories'
 
 export const metadata = { title: 'Categories' }
 
-export default function CategoryIndexPage() {
-  const categories = CATEGORIES.filter(c => c.slug !== 'all')
+export default async function CategoryIndexPage() {
+  const categories = (await getCategories()).filter(c => c.slug !== 'all')
 
   return (
     <>

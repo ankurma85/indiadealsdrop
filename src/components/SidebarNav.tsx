@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { isCurrentUserAdmin } from '@/lib/supabase'
+import type { CategoryRow } from '@/lib/categories'
 import SidebarSortBar from './SidebarSortBar'
 import { Suspense } from 'react'
 
@@ -15,21 +16,16 @@ const NAV_ITEMS = [
   { href: '/admin',         label: 'Admin',     dot: '#9ca3af', adminOnly: true },
 ]
 
-const CATEGORIES_SIDEBAR = [
-  { slug: 'electronics', name: 'Electronics', color: '#3b82f6' },
-  { slug: 'fashion',     name: 'Fashion',     color: '#ec4899' },
-  { slug: 'kitchen',     name: 'Kitchen',     color: '#f59e0b' },
-  { slug: 'home',        name: 'Home',        color: '#10b981' },
-  { slug: 'beauty',      name: 'Beauty',      color: '#8b5cf6' },
-  { slug: 'sports',      name: 'Sports',      color: '#f97316' },
-  { slug: 'books',       name: 'Books',       color: '#6366f1' },
-  { slug: 'grocery',     name: 'Grocery',     color: '#22c55e' },
+const CATEGORY_COLORS = [
+  '#3b82f6', '#ec4899', '#f59e0b', '#10b981',
+  '#8b5cf6', '#f97316', '#6366f1', '#22c55e',
 ]
 
 export default function SidebarNav() {
   const pathname = usePathname()
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [categories, setCategories] = useState<CategoryRow[]>([])
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -38,6 +34,15 @@ export default function SidebarNav() {
       setLoading(false)
     }
     checkAdmin()
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/categories')
+      .then(res => res.json())
+      .then(data => { if (!cancelled) setCategories(data.categories ?? []) })
+      .catch(() => {})
+    return () => { cancelled = true }
   }, [])
 
   if (loading) {
@@ -82,9 +87,9 @@ export default function SidebarNav() {
       {/* Categories */}
       <div className="sidebar-section-label">Categories</div>
 
-      {CATEGORIES_SIDEBAR.map(cat => (
+      {categories.filter(c => c.slug !== 'all').map((cat, i) => (
         <Link key={cat.slug} href={`/?cat=${cat.slug}`} className="sidebar-item">
-          <span className="sidebar-dot" style={{ background: cat.color }} />
+          <span className="sidebar-dot" style={{ background: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }} />
           {cat.name}
         </Link>
       ))}
