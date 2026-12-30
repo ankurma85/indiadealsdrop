@@ -50,7 +50,7 @@ def scrape_meesho(url: str) -> dict | None:
 
 async def scrape_meesho_deal_page() -> list[dict]:
     """Scrape Meesho Trending page via headless browser (React SPA)."""
-    url = 'https://www.meesho.com/trending'
+    url = 'https://www.meesho.com/top-brands/pl/3u77'
 
     def _scrape_deals() -> list[dict]:
         deals_local: list[dict] = []

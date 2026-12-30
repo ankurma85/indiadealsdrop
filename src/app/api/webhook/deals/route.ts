@@ -28,6 +28,11 @@ export async function POST(request: Request) {
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    
+    // Purge deals older than 1 week
+    const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+    await supabase.from('deals').delete().lt('posted_at', oneWeekAgo)
+
     let insertedCount = 0
     let duplicateCount = 0
 

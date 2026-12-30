@@ -18,6 +18,7 @@ export async function getDeals(
     .from('deals')
     .select('*, categories(id,name,slug,icon), sources(id,name,slug)')
     .eq('is_active', true)
+    .gte('posted_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
 
   // Category filter: resolve slug -> category_id, then filter on the FK column directly.
   // NOTE: .eq('categories.slug', value) does NOT work reliably in Supabase JS v2
@@ -89,6 +90,7 @@ export async function getFeaturedDeals(limit = 8): Promise<Deal[]> {
     .from('deals')
     .select('*, categories(id,name,slug,icon), sources(id,name,slug)')
     .eq('is_active', true)
+    .gte('posted_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
     .gte('deal_score', 80)
     .order('deal_score', { ascending: false })
     .limit(limit)
@@ -118,6 +120,7 @@ export async function getDealsByCategory(slug: string, limit = 50): Promise<Deal
     .from('deals')
     .select('*, categories(id,name,slug,icon), sources(id,name,slug)')
     .eq('is_active', true)
+    .gte('posted_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
     .eq('category_id', catRow.id)
     .order('posted_at', { ascending: false })
     .limit(limit)
@@ -135,6 +138,7 @@ export async function searchDeals(query: string, limit = 30): Promise<Deal[]> {
     .from('deals')
     .select('*, categories(id,name,slug,icon), sources(id,name,slug)')
     .eq('is_active', true)
+    .gte('posted_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
     .ilike('title', `%${query}%`)
     .order('posted_at', { ascending: false })
     .limit(limit)
